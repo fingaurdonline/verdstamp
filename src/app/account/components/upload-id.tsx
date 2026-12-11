@@ -1,8 +1,8 @@
 'use client';
 
 import { UseFormReturn } from 'react-hook-form';
-import { IDVerificationFormData } from '../../../lib/scheme';
-import { useState } from 'react';
+import { IDVerificationFormData, MAX_UPLOAD_LABEL } from '../../../lib/scheme';
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 
 interface UploadIDProps {
@@ -10,22 +10,35 @@ interface UploadIDProps {
 }
 
 export default function UploadID({ form }: UploadIDProps) {
-  const { register, watch, formState: { errors } } = form;
+  const { register, formState: { errors } } = form;
   const [idFrontPreview, setIdFrontPreview] = useState<string>('');
   const [idBackPreview, setIdBackPreview] = useState<string>('');
+  const previewUrls = useRef<string[]>([]);
+  const idFrontField = register('idFront');
+  const idBackField = register('idBack');
+
+  useEffect(() => {
+    return () => {
+      previewUrls.current.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, []);
 
   const handleFileChange = (field: 'idFront' | 'idBack', e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        if (field === 'idFront') {
-          setIdFrontPreview(reader.result as string);
-        } else {
-          setIdBackPreview(reader.result as string);
-        }
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+
+    const url = URL.createObjectURL(file);
+    const previousUrl = field === 'idFront' ? idFrontPreview : idBackPreview;
+    if (previousUrl) {
+      URL.revokeObjectURL(previousUrl);
+      previewUrls.current = previewUrls.current.filter((preview) => preview !== previousUrl);
+    }
+    previewUrls.current.push(url);
+
+    if (field === 'idFront') {
+      setIdFrontPreview(url);
+    } else {
+      setIdBackPreview(url);
     }
   };
 
@@ -39,13 +52,16 @@ export default function UploadID({ form }: UploadIDProps) {
         <div className="relative cursor-pointer rounded-lg border-2 border-dashed border-lnd-accent/25 p-5 text-center transition-colors hover:border-lnd-accent/55 dark:border-lnd-accent/55 dark:hover:border-lnd-accent/55 sm:p-8">
           <input
             type="file"
-            {...register('idFront')}
-            onChange={(e) => handleFileChange('idFront', e)}
+            {...idFrontField}
+            onChange={(e) => {
+              idFrontField.onChange(e);
+              handleFileChange('idFront', e);
+            }}
             accept="image/*"
             className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
           />
           {idFrontPreview ? (
-            <Image src={idFrontPreview || "/placeholder.svg"} alt="ID Front Preview" width={1000} height={1000} className="max-h-32 mx-auto" />
+            <Image src={idFrontPreview} alt="ID Front Preview" width={1000} height={1000} unoptimized className="max-h-32 mx-auto" />
           ) : (
             <>
               <svg className="w-12 h-12 text-lnd-accent dark:text-lnd-accent mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -66,13 +82,16 @@ export default function UploadID({ form }: UploadIDProps) {
         <div className="relative cursor-pointer rounded-lg border-2 border-dashed border-lnd-accent/25 p-5 text-center transition-colors hover:border-lnd-accent/55 dark:border-lnd-accent/55 dark:hover:border-lnd-accent/55 sm:p-8">
           <input
             type="file"
-            {...register('idBack')}
-            onChange={(e) => handleFileChange('idBack', e)}
+            {...idBackField}
+            onChange={(e) => {
+              idBackField.onChange(e);
+              handleFileChange('idBack', e);
+            }}
             accept="image/*"
             className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
           />
           {idBackPreview ? (
-            <Image src={idBackPreview || "/placeholder.svg"} alt="ID Back Preview" width={1000} height={1000} className="max-h-32 mx-auto" />
+            <Image src={idBackPreview} alt="ID Back Preview" width={1000} height={1000} unoptimized className="max-h-32 mx-auto" />
           ) : (
             <>
               <svg className="w-12 h-12 text-lnd-accent dark:text-lnd-accent mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -91,6 +110,9 @@ export default function UploadID({ form }: UploadIDProps) {
       <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-lg p-4 mt-6">
         <p className="text-amber-900 dark:text-amber-200 text-sm">
           <span className="font-medium">Support formats:</span> JPG, PNG, PDF
+        </p>
+        <p className="text-amber-900 dark:text-amber-200 text-sm mt-1">
+          <span className="font-medium">Maximum file size:</span> {MAX_UPLOAD_LABEL} per file
         </p>
         <p className="text-amber-900 dark:text-amber-200 text-sm mt-1">
           <span className="font-medium">Requirements:</span> Documents must be clear, visible, and distinct from background

@@ -1,8 +1,8 @@
 'use client';
 
 import { UseFormReturn } from 'react-hook-form';
-import { IDVerificationFormData } from '../../../lib/scheme';
-import { useState } from 'react';
+import { IDVerificationFormData, MAX_UPLOAD_LABEL } from '../../../lib/scheme';
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 
 interface FaceRecognitionProps {
@@ -12,16 +12,23 @@ interface FaceRecognitionProps {
 export default function FaceRecognition({ form }: FaceRecognitionProps) {
   const { register, formState: { errors } } = form;
   const [selfiePreview, setSelfiePreview] = useState<string>('');
+  const previewUrl = useRef<string | null>(null);
+  const selfieField = register('selfie');
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
+    };
+  }, []);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setSelfiePreview(reader.result as string);
-      };
-      reader.readAsDataURL(file);
-    }
+    if (!file) return;
+
+    const url = URL.createObjectURL(file);
+    if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
+    previewUrl.current = url;
+    setSelfiePreview(url);
   };
 
   return (
@@ -35,13 +42,16 @@ export default function FaceRecognition({ form }: FaceRecognitionProps) {
           <div className="relative cursor-pointer rounded-lg border-2 border-dashed border-lnd-accent/25 p-5 text-center transition-colors hover:border-lnd-accent/55 dark:border-lnd-accent/55 dark:hover:border-lnd-accent/55 sm:p-8">
             <input
               type="file"
-              {...register('selfie')}
-              onChange={handleFileChange}
+              {...selfieField}
+              onChange={(e) => {
+                selfieField.onChange(e);
+                handleFileChange(e);
+              }}
               accept="image/*"
               className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
             />
             {selfiePreview ? (
-              <Image src={selfiePreview || "/placeholder.svg"} alt="Selfie Preview" width={1000} height={1000} className="max-h-40 mx-auto rounded" />
+              <Image src={selfiePreview} alt="Selfie Preview" width={1000} height={1000} unoptimized className="max-h-40 mx-auto rounded" />
             ) : (
               <>
                 <svg className="w-12 h-12 text-lnd-accent dark:text-lnd-accent mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -88,7 +98,7 @@ export default function FaceRecognition({ form }: FaceRecognitionProps) {
       {/* Requirements */}
       <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-lg p-4 mt-6">
         <p className="text-amber-900 dark:text-amber-300 text-sm">
-          <span className="font-medium">Support formats:</span> JPG, PNG under 5MB
+          <span className="font-medium">Support formats:</span> JPG, PNG up to {MAX_UPLOAD_LABEL}
         </p>
         <p className="text-amber-900 dark:text-amber-300 text-sm mt-1">
           <span className="font-medium">During face recognition:</span> Please make sure the face is centered, well lit and visible to avoid recognition errors

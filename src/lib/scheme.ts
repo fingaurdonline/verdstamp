@@ -1,5 +1,15 @@
 import { z } from 'zod';
 
+export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024; // 20MB
+export const MAX_UPLOAD_LABEL = '20MB';
+
+const getUploadFile = (value: unknown): File | undefined => {
+  if (!value) return undefined;
+  if (typeof FileList !== 'undefined' && value instanceof FileList) return value[0];
+  if (Array.isArray(value)) return value[0] as File | undefined;
+  return value as File;
+};
+
 export const idVerificationSchema = z.object({
   nationality: z.string().min(1, 'Nationality is required'),
   country: z.string().min(1, 'Country of residence is required'),
@@ -32,12 +42,12 @@ export const idVerificationSchema = z.object({
     z.instanceof(File)
   ])
     .refine((files) => {
-      const file = Array.isArray(files) ? files[0] : files;
-      return file && file.size <= 5 * 1024 * 1024;
-    }, 'File size must be less than 5MB')
+      const file = getUploadFile(files);
+      return file && file.size <= MAX_UPLOAD_BYTES;
+    }, `File size must be ${MAX_UPLOAD_LABEL} or less`)
     .refine(
       (files) => {
-        const file = Array.isArray(files) ? files[0] : files;
+        const file = getUploadFile(files);
         return file && ['image/jpeg', 'image/png', 'application/pdf'].includes(file.type);
       },
       'File must be JPG, PNG or PDF'
@@ -47,12 +57,12 @@ export const idVerificationSchema = z.object({
     z.instanceof(File)
   ])
     .refine((files) => {
-      const file = Array.isArray(files) ? files[0] : files;
-      return file && file.size <= 5 * 1024 * 1024;
-    }, 'File size must be less than 5MB')
+      const file = getUploadFile(files);
+      return file && file.size <= MAX_UPLOAD_BYTES;
+    }, `File size must be ${MAX_UPLOAD_LABEL} or less`)
     .refine(
       (files) => {
-        const file = Array.isArray(files) ? files[0] : files;
+        const file = getUploadFile(files);
         return file && ['image/jpeg', 'image/png', 'application/pdf'].includes(file.type);
       },
       'File must be JPG, PNG or PDF'
@@ -62,12 +72,12 @@ export const idVerificationSchema = z.object({
     typeof window !== 'undefined' ? z.instanceof(FileList) : z.any()
   ])
     .refine((files) => {
-      const file = Array.isArray(files) ? files[0] : files;
-      return file && file.size <= 5 * 1024 * 1024;
-    }, 'File size must be less than 5MB')
+      const file = getUploadFile(files);
+      return file && file.size <= MAX_UPLOAD_BYTES;
+    }, `File size must be ${MAX_UPLOAD_LABEL} or less`)
     .refine(
       (files) => {
-        const file = Array.isArray(files) ? files[0] : files;
+        const file = getUploadFile(files);
         return file && ['image/jpeg', 'image/png'].includes(file.type);
       },
       'File must be JPG or PNG'
